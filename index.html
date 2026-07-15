@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THOR X STORE</title>
+    <style>
+        :root {
+            --bg-color: #080b10;
+            --surface-color: #121824;
+            --primary-green: #00ff66;
+            --text-main: #ffffff;
+            --text-muted: #8b949e;
+            --border-glow: rgba(0, 255, 102, 0.2);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--surface-color);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            padding: 24px;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        h2, h3 { color: var(--primary-green); text-align: center; margin-top: 0; }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--text-muted); }
+        .form-group input {
+            width: 100%; padding: 12px; box-sizing: border-box; background: #1a2333;
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white; font-size: 15px;
+        }
+        .form-group input:focus { border-color: var(--primary-green); outline: none; }
+
+        /* Premium Buttons Grid Layout */
+        .btn-premium {
+            width: 100%; padding: 14px; background: linear-gradient(135deg, #00ff66 0%, #00b347 100%);
+            border: none; border-radius: 8px; color: #000; font-weight: bold; font-size: 16px;
+            cursor: pointer; margin-top: 10px; transition: all 0.3s ease;
+        }
+        .btn-premium:hover { box-shadow: 0 0 15px var(--primary-green); transform: translateY(-1px); }
+
+        .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+        .btn-menu {
+            background: #1a2333; border: 1px solid rgba(255, 255, 255, 0.1); color: white;
+            padding: 14px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-menu:hover { border-color: var(--primary-green); background: #222d42; }
+        .btn-full { grid-column: span 2; background: linear-gradient(45deg, #1f2d47, #1a2333); border-color: var(--primary-green); }
+
+        .list-container { max-height: 300px; overflow-y: auto; margin-top: 15px; padding-right: 5px; }
+        .list-item {
+            background: #1a2333; padding: 12px; border-radius: 8px; margin-bottom: 8px;
+            cursor: pointer; border: 1px solid transparent; transition: 0.2s;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .list-item:hover { border-color: var(--primary-green); background: #222d42; }
+
+        /* Loader view styling */
+        .loader-text { text-align: center; font-family: monospace; font-size: 18px; margin-bottom: 8px; color: var(--primary-green); }
+        .loader-bar-bg { width: 100%; background: #1a2333; height: 12px; border-radius: 6px; overflow: hidden; }
+        .loader-bar-fill { width: 0%; height: 100%; background: var(--primary-green); transition: width 0.1s linear; }
+
+        .formatted-output {
+            background: #090d16; border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px; padding: 16px; font-family: monospace; white-space: pre-wrap;
+            font-size: 13px; line-height: 1.5; margin-top: 15px;
+        }
+
+        .qr-placeholder {
+            width: 160px; height: 160px; margin: 15px auto; background: white;
+            display: flex; justify-content: center; align-items: center; color: black;
+            font-weight: bold; font-size: 14px; border-radius: 8px; border: 4px solid var(--primary-green);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- SCREEN 1: AUTH SYSTEM -->
+    <div id="screenAuth" class="screen active">
+        <h2 id="authHeader">🏪 THOR X STORE</h2>
+        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 20px;">
+            <button onclick="switchAuthView(false)" style="background:none; border:none; color:white; cursor:pointer; font-weight:bold;">Login</button>
+            <span style="color:var(--text-muted)">|</span>
+            <button onclick="switchAuthView(true)" style="background:none; border:none; color:white; cursor:pointer; font-weight:bold;">Register</button>
+        </div>
+        <form id="authForm" onsubmit="executeAuth(event)">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="authUser" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="authEmail" required>
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" id="authPhone" required>
+            </div>
+            <div class="form-group">
+                <label id="passLabel">Password</label>
+                <input type="password" id="authPass" required>
+            </div>
+            <div class="form-group" id="retypeGroup" style="display: none;">
+                <label>Retype Password</label>
+                <input type="password" id="authRetype">
+            </div>
+            <button type="submit" class="btn-premium" id="authBtn">LOGIN</button>
+        </form>
+    </div>
+
+    <!-- SCREEN 2: LOADING EFFECT -->
+    <div id="screenLoading" class="screen">
+        <div style="height: 150px; display:flex; flex-direction:column; justify-content:center;">
+            <div class="loader-text" id="loaderText">𝙻𝚘𝚊𝚍𝚒𝚗𝚐[□□□□□□□□□□] 0%</div>
+            <div class="loader-bar-bg">
+                <div class="loader-bar-fill" id="loaderFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: DASHBOARD -->
+    <div id="screenDashboard" class="screen">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; font-size: 22px;">🏪 — THOR X STORE — 🏪</h3>
+            <p style="margin: 8px 0; color: var(--primary-green);">👋 Hello, <span id="dashUser">USER</span>!</p>
+            <p style="font-size: 13px; color: var(--text-muted);">🔑 Premium digital keys, instant delivery.</p>
+        </div>
+        <div style="background: #1a2333; padding: 12px; border-radius: 8px; font-size: 14px; line-height: 1.6;">
+            — 🛍 Wide product catalog<br>
+            — ⚡ Instant key delivery<br>
+            — 💳 Multiple payment gateways<br>
+            — 🎁 Referrals & spin-to-win<br>
+            — 🛡 24/7 admin support
+        </div>
+        <p style="text-align: center; font-size: 12px; color: var(--text-muted); margin: 15px 0 5px 0;">Tap any button below to begin.</p>
+        
+        <div class="grid-menu">
+            <button class="btn-menu btn-full" onclick="openShop()">🛒 SHOP</button>
+            <button class="btn-menu" onclick="openAddBalance()">💲 ADD BALANCE</button>
+            <button class="btn-menu" onclick="openRootDevice()">🖥️ ROOT DEVICE</button>
+            <button class="btn-menu" onclick="openProfile()">🧑🏻‍🦲 PROFILE</button>
+            <button class="btn-menu" onclick="openReferral()">🎁 REFERRAL</button>
+            <button class="btn-menu" onclick="openSpin()">🧭 SPIN</button>
+            <button class="btn-menu" onclick="openMyOrders()">📄 MY ORDER</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: SHOP CATALOG -->
+    <div id="screenShop" class="screen">
+        <h3>🛍 THOR X STORE</h3>
+        <p style="font-size:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">Pick a product:</p>
+        <div class="list-container" id="catalogList"></div>
+        <button class="btn-premium" style="background: #222d42; color: white;" onclick="navigateTo('screenDashboard')">↩️ BACK</button>
+    </div>
+
+    <!-- SCREEN 5: PLAN SELECTOR -->
+    <div id="screenPlan" class="screen">
+        <h3 id="planTitle">🔑 PRODUCT DETAILS</h3>
+        <div class="formatted-output" id="pricingMetrics"></div>
+        <h3 style="font-size: 16px; text-align: left; margin: 15px 0 5px 0;">🎯 SELECT YOUR PLAN:</h3>
+        <div id="planButtonsContainer"></div>
+        <button class="btn-premium" style="background: #222d42; color: white; margin-top: 10px;" onclick="openShop()">↩️ BACK</button>
+    </div>
+
+    <!-- SCREEN 6: PAYMENT PROCESSOR -->
+    <div id="screenPayment" class="screen">
+        <h3>💳 UPI PAYMENT</h3>
+        <div id="qrContainer" class="qr-placeholder">UPI QR CODE</div>
+        <div class="formatted-output" id="paymentDetailsText"></div>
+        <button class="btn-premium" onclick="triggerPaidNotification()">I ✅ PAID 💰</button>
+        <button class="btn-premium" style="background: #a61c1c; color: white;" onclick="cancelPayment()">I 🚫 PAID 💰</button>
+        <button class="btn-premium" style="background: #222d42; color: white;" onclick="navigateTo('screenPlan')">↩️ BACK</button>
+    </div>
+
+    <!-- SCREEN 7: UTILITIES VIEW (Profile, Ref, Spin etc) -->
+    <div id="screenUtility" class="screen">
+        <h3 id="utilTitle">UTILITY</h3>
+        <div class="formatted-output" id="utilContent"></div>
+        <div id="spinActionArea" style="display:none; margin-top:15px;">
+            <button class="btn-premium" onclick="playSpinWheel()">SPIN NOW 🧭</button>
+        </div>
+        <button class="btn-premium" style="background: #222d42; color: white; margin-top: 15px;" onclick="navigateTo('screenDashboard')">↩️ BACK</button>
+    </div>
+
+    <!-- SCREEN 8: ADMIN CONTROL INTERFACE -->
+    <div id="screenAdmin" class="screen">
+        <h3>🛠️ ADMIN PANEL</h3>
+        <div style="max-height: 350px; overflow-y:auto; font-size: 13px;">
+            <div class="form-group"><input type="text" id="admTargetUser" placeholder="Target User ID / Username"></div>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Ban 7 Days')">🚫 USER REPORT FROM WEB (7 Days Ban)</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Ban 15 Days')">‼️ BAN USER (15 Days Ban)</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Unban')">🟢 UNBAN USER</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Stop All')">🔴 STOP ALL USER</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Start All')">🟩 START ALL USER</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Make Reseller')">🛒 RESELLER USER (40% Disc)</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Demote Reseller')">🛒 UNRESELLER 🚫</button>
+            <div class="form-group" style="margin-top:10px;"><input type="number" id="admDiscRate" placeholder="Discount Percentage %"></div>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Global Discount')">DISCOUNT 🈹</button>
+            <div class="form-group" style="margin-top:10px;"><input type="text" id="admKeyMsg" placeholder="Message or Key string"></div>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Send Key')">SEND KEY 🗝️ USER</button>
+            <button class="btn-menu btn-full" style="margin-bottom:6px;" onclick="adminAction('Add Stock')">ADD KEY OF STOCK</button>
+        </div>
+        <button class="btn-premium" style="background: #222d42; color: white; margin-top:15px;" onclick="navigateTo('screenDashboard')">EXIT PANEL</button>
+    </div>
+
+</div>
+
+<script>
+    // Configuration & Secrets
+    const TG_BOT_TOKEN = "8758769235:AAFbTEyAYAORURnairQVKNrZyEnY-xghbE0";
+    const TG_ADMIN_CHAT_ID = "8491231623";
+
+    // Application State Engine
+    let isRegisterMode = false;
+    let currentUser = { username: "Guest", email: "", phone: "", balance: 0, isReseller: false, joined: "" };
+    let currentSelectedProduct = "";
+    let currentPaymentAmount = 0;
+    let currentOrderType = ""; 
+    let paymentTimerInterval = null;
+
+    const catalogItems = [
+        "DRIP CLIENT NON ROOT", "PATO TEAM NON ROOT", "HG CHEATS NON ROOT", "SILENT CHEST NON ROOT",
+        "PRIME HOOK NON ROOT", "THOR X BODY NON ROOT", "70 Hs And Hologram NON ROOT (main id safe)",
+        "DRIP ROOT", "PATO TEAM ROOT", "DARK X STREAM ROOT", "BOYAAH ROOT", "HAXXER PRO ROOT",
+        "BR MOD ROOT", "RAPID CORE ROOT", "DRIP PROXY ROOT", "SILENT CHEST ROOT", "COPID ROOT",
+        "HAXXER PRO NON ROOT", "DRIP PROXY NON ROOT", "P200 KING ROOT", "LK TEAM PC", "BR MOD NON ROOT"
+    ];
+
+    // Global Key Stock Pool Simulation
+    let virtualStockPool = ["THOR-XYZ-89271", "THOR-LMN-38102", "THOR-KJA-99214", "THOR-OPS-77162"];
+
+    function sendTelegramAlert(message) {
+        const url = `https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`;
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: TG_ADMIN_CHAT_ID, text: message, parse_mode: 'Markdown' })
+        }).catch(err => console.error("Telemetry channel error:", err));
+    }
+
+    function navigateTo(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function switchAuthView(mode) {
+        isRegisterMode = mode;
+        document.getElementById('authHeader').innerText = mode ? "📝 REGISTER SYSTEM" : "🏪 THOR X STORE";
+        document.getElementById('retypeGroup').style.display = mode ? "block" : "none";
+        document.getElementById('authBtn').innerText = mode ? "REGISTER & LOGIN" : "LOGIN";
+    }
+
+    function executeAuth(event) {
+        event.preventDefault();
+        const user = document.getElementById('authUser').value.trim();
+        const email = document.getElementById('authEmail').value.trim();
+        const phone = document.getElementById('authPhone').value.trim();
+        const pass = document.getElementById('authPass').value;
+
+        // Command line hook for admin panel gateway access redirection
+        if(user === "ADMIN" && pass === "ADMIN1111") {
+            sendTelegramAlert(`📢 *Admin Login Alert*\nPanel accessed from web portal dynamic terminal.`);
+            navigateTo('screenAdmin');
+            return;
+        }
+
+        currentUser.username = user;
+        currentUser.email = email;
+        currentUser.phone = phone;
+        currentUser.balance = 0;
+        
+        let now = new Date();
+        let kolkataTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' }).format(now);
+        currentUser.joined = kolkataTime;
+
+        sendTelegramAlert(`👤 *User Activity Log*\n*Event:* ${isRegisterMode ? 'Registration' : 'Login'}\n*User:* ${user}\n*Phone:* ${phone}\n*Timestamp:* ${kolkataTime}`);
+        
+        // Trigger simulation animation progress loader element state
+        navigateTo('screenLoading');
+        let progress = 0;
+        let blocks = "";
+        const fillElement = document.getElementById('loaderFill');
+        const textElement = document.getElementById('loaderText');
+        
+        const loadTimer = setInterval(() => {
+            progress += 10;
+            if (progress % 10 === 0 && blocks.length < 6) blocks += "■";
+            let emptyBlocks = "□".repeat(10 - blocks.length);
+            textElement.innerText = `𝙻𝚘𝚊𝚍𝚒𝚗𝚐[${blocks}${emptyBlocks}] ${progress}%`;
+            fillElement.style.width = progress + '%';
+            
+            if(progress >= 100) {
+                clearInterval(loadTimer);
+                document.getElementById('dashUser').innerText = currentUser.username.toUpperCase();
+                navigateTo('screenDashboard');
+            }
+        }, 120);
+    }
+
+    function openShop() {
+        const container = document.getElementById('catalogList');
+        container.innerHTML = "";
+        catalogItems.forEach((item, idx) => {
+            let div = document.createElement('div');
+            div.className = "list-item";
+            div.innerHTML = `<span>${idx + 1}. 🗝️ ${item}</span> <span>➡️</span>`;
+            div.onclick = () => selectProduct(item);
+            container.appendChild(div);
+        });
+        navigateTo('screenShop');
+    }
+
+    function selectProduct(productName) {
+        currentSelectedProduct = productName;
+        document.getElementById('planTitle').innerText = `🔑 ${productName}`;
+        
+        // Calculation logic accounting for automatic reseller dynamic tier adjustments
+        let baseRates = [180, 470, 1400, 2000];
+        if (currentUser.isReseller) {
+            baseRates = baseRates.map(price => Math.round(price * 0.6));
+        }
+
+        document.getElementById('pricingMetrics').innerHTML = `📊 STOCK & PRICING:\n━━━━━━━━━━━━━━━━━━━━\n\n✅ 1 Day\n— 📦 Stock: In Stock\n— 💰 Price: ₹${baseRates[0]} rs\n\n✅ 7 Days\n— 📦 Stock: In Stock\n— 💰 Price: ₹${baseRates[1]} rs\n\n✅ 30 Days\n— 📦 Stock: In Stock\n— 💰 Price: ₹${baseRates[2]} rs\n\n✅ 90 Days\n— 📦 Stock: In Stock\n— 💰 Price: ₹${baseRates[3]} rs`;
+
+        const btnArea = document.getElementById('planButtonsContainer');
+        btnArea.innerHTML = "";
+        const days = [1, 7, 30, 90];
+        
+        days.forEach((day, index) => {
+            let btn = document.createElement('button');
+            btn.className = "btn-premium";
+            btn.style.margin = "6px 0";
+            btn.innerText = `🗝️ ${day} Day - ₹${baseRates[index]}rs`;
+            btn.onclick = () => inititatePayment(baseRates[index], `${productName} (${day} Day)`);
+            btnArea.appendChild(btn);
+        });
+        
+        navigateTo('screenPlan');
+    }
+
+    function inititatePayment(amount, description) {
+        currentPaymentAmount = amount;
+        currentOrderType = description;
+        const orderId = "TXS" + Math.floor(100000 + Math.random() * 900000);
+        
+        document.getElementById('qrContainer').style.background = "white";
+        document.getElementById('qrContainer').innerText = "THOR X QR IMAGE";
+        
+        const textElement = document.getElementById('paymentDetailsText');
+        
+        function renderDetails(minutes, seconds) {
+            let secStr = seconds < 10 ? "0" + seconds : seconds;
+            textElement.innerHTML = `💳 UPI PAYMENT\n━━━━━━━━━━━━━━━━━━━━\n»»» <a href="https://t.me/aadipremuim/8" target="_blank" style="color:var(--primary-green); font-weight:bold; text-decoration:none;">Cʟɪᴄᴋ Pᴀʏᴍᴇɴᴛ</a> «««\n— 💵 Amount: ₹${amount} INR\n— 🆔 Order: ${orderId}\n— 📝 UPI ID: paytm\n— ⏱️ Valid for: 0${minutes}:${secStr} minutes\n\n📲 How to pay\n— 1️⃣ Scan the QR with any UPI app (GPay, PhonePe, Paytm)\n— 2️⃣ Or tap the UPI ID above to copy it\n— 3️⃣ Pay exactly ₹${amount} INR\n— 4️⃣ Wait — keys auto-deliver in seconds\n\n⚠️ Pay the EXACT amount or auto-verify will fail.\nThis QR is single-use and expires in 5 minutes.`;
+        }
+
+        let duration = 300; 
+        clearInterval(paymentTimerInterval);
+        
+        renderDetails(5, 0);
+        
+        paymentTimerInterval = setInterval(() => {
+            duration--;
+            let mins = Math.floor(duration / 60);
+            let secs = duration % 60;
+            renderDetails(mins, secs);
+            
+            if(duration <= 0) {
+                clearInterval(paymentTimerInterval);
+                document.getElementById('qrContainer').style.background = "#222";
+                document.getElementById('qrContainer').style.color = "white";
+                document.getElementById('qrContainer').innerText = "⚠️ QR EXPIRED";
+                textElement.innerHTML = `<span style="color:#ff4444; font-weight:bold;">⚠️ Link Session Expired.</span>\nKripya piche jaakar naya order ticket generate karein.`;
+            }
+        }, 1000);
+
+        navigateTo('screenPayment');
+    }
+
+    function cancelPayment() {
+        clearInterval(paymentTimerInterval);
+        selectProduct(currentSelectedProduct || "System Key");
+    }
+
+    function triggerPaidNotification() {
+        clearInterval(paymentTimerInterval);
+        sendTelegramAlert(`⚡ *New Payment Settlement Request*\n*User:* ${currentUser.username}\n*Item:* ${currentOrderType}\n*Amount:* ₹${currentPaymentAmount} INR\n*Status:* Action Awaiting Admin Verification Review.\n\n[New user key buy Please check your phone pe ⚡]`);
+        
+        // Return verification status log to interface
+        alert("WAIT FOR CHECK ADMIN");
+        navigateTo('screenDashboard');
+    }
+
+    function openAddBalance() {
+        const container = document.getElementById('planButtonsContainer');
+        document.getElementById('planTitle').innerText = "💲 ADD BALANCE";
+        document.getElementById('pricingMetrics').innerText = "[ ONLY RESELLER TIER ACCREDITATION WALLET DEPOT ]\nChoose amount allocation load packet value:";
+        
+        container.innerHTML = "";
+        const amounts = [1000, 1400, 1700, 2000];
+        amounts.forEach(amt => {
+            let btn = document.createElement('button');
+            btn.className = "btn-premium";
+            btn.innerText = `${amt} rs. 💸`;
+            btn.onclick = () => inititatePayment(amt, `Wallet Add Balance: ₹${amt}`);
+            container.appendChild(btn);
+        });
+        navigateTo('screenPlan');
+    }
+
+    function openRootDevice() {
+        const container = document.getElementById('planButtonsContainer');
+        document.getElementById('planTitle').innerText = "🖥️ ROOT DEVICE OPERATIONS";
+        document.getElementById('pricingMetrics').innerText = "Professional Device Rooting Operations System Suite Package Execution Access Key.";
+        
+        container.innerHTML = "";
+        let btn = document.createElement('button');
+        btn.className = "btn-premium";
+        btn.innerText = "900 rs Professional ROOT ✅";
+        btn.onclick = () => inititatePayment(900, "Professional ROOT Service Module");
+        container.appendChild(btn);
+        navigateTo('screenPlan');
+    }
+
+    function openProfile() {
+        document.getElementById('utilTitle').innerText = "🧑🏻‍🦲 YOUR PROFILE";
+        document.getElementById('spinActionArea').style.display = "none";
+        document.getElementById('utilContent').innerText = `STATUS     : Premium Account\nTIER       : ${currentUser.isReseller ? 'Authorized Reseller (40% Disc)' : 'Standard User'}\nBALANCE    : ₹${currentUser.balance} INR\nJOIN DATE  : ${currentUser.joined || 'Active Session'}\nTOTAL REF  : 0 Users\nACTIVE KEY : None Assigned`;
+        navigateTo('screenUtility');
+    }
+
+    function openReferral() {
+        document.getElementById('utilTitle').innerText = "🎁 REFERRAL PORTAL";
+        document.getElementById('spinActionArea').style.display = "none";
+        let refCode = "TXS" + currentUser.username.toUpperCase() + "77";
+        document.getElementById('utilContent').innerText = `GENERATE CODE :\nYour Unique Tracking Referral Key Link:\n\n👉 ${refCode}\n\nShare code with friends to accumulate internal spin credits per structural check.`;
+        navigateTo('screenUtility');
+    }
+
+    function openSpin() {
+        document.getElementById('utilTitle').innerText = "🧭 DAILY SPIN";
+        document.getElementById('spinActionArea').style.display = "block";
+        document.getElementById('utilContent').innerText = "Press the trigger below to draw the random rolling daily luck prize distribution pool allocation module.";
+        navigateTo('screenUtility');
+    }
+
+    function playSpinWheel() {
+        let outcomes = ["WIN:1", "LOSE", "LOSE", "LOSE"];
+        let choice = outcomes[Math.floor(Math.random() * outcomes.length)];
+        
+        if(choice === "WIN:1") {
+            currentUser.balance += 1;
+            document.getElementById('utilContent').innerText = "🎉 CONGRATULATIONS!\nYou have won ₹1 rs added safely to your central platform wallet system engine balance.";
+        } else {
+            document.getElementById('utilContent').innerText = "YOUR LUCK IS BAD 😞 TRY TOMMOROW";
+        }
+        document.getElementById('spinActionArea').style.display = "none";
+    }
+
+    function openMyOrders() {
+        document.getElementById('utilTitle').innerText = "📄 MY ORDER HISTORY";
+        document.getElementById('spinActionArea').style.display = "none";
+        document.getElementById('utilContent').innerText = `ORDER HISTORY LOGFILE:\n[System Baseline: Synchronized Node OK]\n------------------------------------\nNo completed digital keys or structural routing delivery histories found within local cached dataset.`;
+        navigateTo('screenUtility');
+    }
+
+    function adminAction(actionName) {
+        const target = document.getElementById('admTargetUser').value.trim() || "Global Scope";
+        const rate = document.getElementById('admDiscRate').value;
+        const key = document.getElementById('admKeyMsg').value;
+
+        if (actionName === "Make Reseller") currentUser.isReseller = true;
+        if (actionName === "Demote Reseller") currentUser.isReseller = false;
+
+        let notificationPayload = `🛠️ *Admin Operation Executed*\n*Action:* ${actionName}\n*Target Scope:* ${target}\n*Discount Rate Input:* ${rate}%\n*Payload Data Field:* ${key}`;
+        
+        sendTelegramAlert(notificationPayload);
+        alert(`Admin Terminal Event Registered Successfully: ${actionName}`);
+    }
+</script>
+
+</body>
+</html>
